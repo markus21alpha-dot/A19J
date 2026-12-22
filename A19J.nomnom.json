@@ -1,14 +1,14 @@
 {
   "id": "A19J",
   "displayName": "A-19J — Jet-Powered Brawler",
-  "description": "A separate jet-powered A-19 Brawler variant with twin conventional jets, complete exhaust housings and the familiar cockpit, weapons and armour. Multiplayer requires A19J v0.2.0 and matching aircraft mods on the host and all clients. Includes version/catalog compatibility checks and native faction inventory integration. AI-assisted development; flight balance remains in development.",
+  "description": "A separate jet-powered A-19 Brawler variant for Nuclear Option 0.35. Twin conventional jets, complete exhaust housings, native faction inventory and multiplayer with matching host/client installs. Requires Blueprinter 2.2.1. AI-assisted development; flight balance remains in development.",
   "tags": [
     "Aircraft",
     "blueprinter",
     "AI assisted",
     "Work in progress",
-    "Multiplayer",
-    "Single-player"
+    "Single-player",
+    "Multiplayer"
   ],
   "urls": [
     {
@@ -33,6 +33,21 @@
   "artifacts": [
     {
       "fileName": "A19J.dll",
+      "version": "0.3.0",
+      "category": "preRelease",
+      "type": "plugin",
+      "gameVersion": "0.35",
+      "downloadUrl": "https://github.com/markus21alpha-dot/A19J/releases/download/v0.3.0/A19J.dll",
+      "hash": "sha256:c2ba44f881bc86c53073b5154180832594741d36132c08dac555d321c38c22ed",
+      "dependencies": [
+        {
+          "version": "2.2.1",
+          "id": "com.nikkorap.blueprinter"
+        }
+      ]
+    },
+    {
+      "fileName": "A19J.dll",
       "version": "0.2.0",
       "category": "preRelease",
       "type": "plugin",
@@ -42,7 +57,7 @@
       "dependencies": [
         {
           "id": "com.nikkorap.blueprinter",
-          "version": "2.1.1"
+          "version": "2.2.1"
         }
       ]
     },
@@ -56,8 +71,8 @@
       "hash": "sha256:7eabc38a1965c0c4a117c27170139817350de31afbe0e4e31a3ea0663ac54601",
       "dependencies": [
         {
-          "version": "2.1.1",
-          "id": "com.nikkorap.blueprinter"
+          "id": "com.nikkorap.blueprinter",
+          "version": "2.1.1"
         }
       ]
     },
@@ -77,6 +92,5 @@
       ]
     }
   ],
-  "downloadCount": 296,
-  "isClientOrServer": "Both"
+  "downloadCount": 6058
 }

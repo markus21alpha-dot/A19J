@@ -1,53 +1,59 @@
 {
-  "Version": "0.2.0",
-  "Date": "2026-11-08T22:14:08.5351183+03:00",
-  "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-  "GameAssemblySHA256": "BABDD626BBAB5F01E6C244150C1E77C57C131EE86967214E2E5CED6D813C2BCE",
-  "Multiplayer": "passed: separate native host/client game processes in Free Flight - Heartland using managed UDP on [::1]:28791",
-  "MultiplayerCases": [
-    {
-      "Role": "client",
-      "Result": "passed",
-      "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-      "Started": "2026-11-08T22:06:48.3577278+03:00"
-    },
+  "Version": "0.3.0",
+  "GameVersion": "0.35",
+  "UnityVersion": "6000.3.28f1",
+  "BlueprinterVersion": "2.2.1",
+  "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+  "GameAssemblySHA256": "716C1218C0DE83DA54AED06AE0A4919E8BBAD53916B88112AF3E221C90EB73F6",
+  "Cases": [
     {
       "Role": "host",
       "Result": "passed",
-      "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-      "Started": "2026-11-08T22:06:36.7886094+03:00"
+      "Started": "2026-12-22T17:32:49.9162312+03:00",
+      "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+      "LogName": "test-host-20261222-173249.log"
+    },
+    {
+      "Role": "client",
+      "Result": "passed",
+      "Started": "2026-12-22T17:33:17.4716964+03:00",
+      "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+      "LogName": "test-client-20261222-173317.log"
     },
     {
       "Role": "mismatch",
       "Result": "passed",
-      "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-      "Started": "2026-11-08T22:09:21.8789527+03:00"
-    },
-    {
-      "Role": "host-negative",
-      "Result": "passed",
-      "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-      "Started": "2026-11-08T22:10:23.6522942+03:00"
+      "Started": "2026-12-22T17:34:39.3030889+03:00",
+      "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+      "LogName": "test-mismatch-20261222-173439.log"
     },
     {
       "Role": "missing",
       "Result": "passed",
-      "DLLSHA256": "DB0391726DFD8401254D46DD262EAB7D83EB42AD51B8403AD7BE216ADCEADF55",
-      "Started": "2026-11-08T22:11:17.7644631+03:00"
+      "Started": "2026-12-22T17:36:23.5669525+03:00",
+      "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+      "LogName": "test-missing-20261222-173623.log"
+    },
+    {
+      "Role": "offline",
+      "Result": "passed",
+      "Started": "2026-12-22T17:36:59.7765405+03:00",
+      "DLLSHA256": "C2BA44F881BC86C53073B5154180832594741D36132C08DAC555D321C38C22ED",
+      "LogName": "test-offline-20261222-173659.log"
     }
   ],
-  "LateJoin": "passed: A-19J existed before client connection; matching prefab NetId and two Turbojets initialized remotely",
-  "FactionSupplyReplication": "passed: server and remote client reported 102 shared A-19J airframes in the native mission",
-  "EngineReplication": "passed: client reported ignition true, positive fuel, throttle 1 and RPM ratio 0.999 for two native jet engines",
-  "Despawn": "passed: native server destruction removed the client aircraft",
-  "Authentication": "passed: matching protocol/catalog accepted; mismatched protocol and missing compatibility offer rejected before remote mission/player spawn; original game authentication retained",
-  "SessionRegistration": "passed: all six socket modes, repeated configuration and disconnect keep a stable definition index; inactive/unknown spawning blocked; stock A-19 preserved",
-  "SinglePlayer": "passed: exact DLL, native offline spawn, inventory/factory/queue fixtures and restrained two-engine run-up",
-  "ExistingPluginDLLsUnchanged": 11,
+  "Offline": "passed against installed DLL: native encyclopedia spawn, two initialized jets and nozzle physics",
+  "Inventory": "passed: native 99 stock, shared consumption, A-19 and A-19J factory production, depletion, queued replacement, explicit stock/zero, restrictions and session cleanup",
+  "RunUp": "passed: two forward-facing jets, positive fuel consumption and normal RPM/thrust in a restrained test",
+  "Audio": "passed: local source ownership and native cockpit/exterior clip switching; audible mix not assessed in headless mode",
+  "Exhaust": "passed: complete near/distant meshes, materials and LOD references; rendered visual comparison not performed",
+  "Multiplayer": "passed: separate native host/client in Free Flight - Heartland, managed UDP on [::1]:28791, late join, matching NetId, two remote jets, 102 stock, RPM replication and despawn",
+  "NegativeCases": "passed: mismatched protocol and absent compatibility offer rejected before remote mission/player spawn; the missing-offer client still contains the mod DLL",
+  "NativeAuthentication": "retained; no Steam/build/password/ban bypass",
+  "OtherInstalledAndDisabledDLLsUnchanged": 46,
   "OriginalA19": "preserved",
-  "AirframeDamageParts": 33,
-  "DirectCallAudit": "passed; two loopback endpoint-construction calls explicitly scoped to the disposable developer test hook",
-  "SeparateTwoPCSteamSession": "not tested",
-  "FullFlightAndCombatBalance": "not tested",
-  "TestScope": "Native Free Flight multiplayer mission with a restrained test aircraft and automated observer/client. Not a full campaign playthrough or a separate two-PC Steam session."
+  "TwoPCSteamSession": "not tested",
+  "FullFlightHandlingAndCombatBalance": "not tested",
+  "OtherModCombinations": "not tested",
+  "DirectCallAudit": "passed; static direct-call/dependency review only, not a universal safety guarantee"
 }

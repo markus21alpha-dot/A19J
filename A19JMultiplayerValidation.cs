@@ -75,7 +75,8 @@ namespace A19JConversion
             { Stage = r.ReadUInt32(), NetId = r.ReadUInt32(), Engines = r.ReadUInt32(), RPM = r.ReadUInt32(), Stock = r.ReadUInt32() };
             await WaitForValidation(() => Resources.FindObjectsOfTypeAll<MainMenu>().Any(x => x.isActiveAndEnabled), 90f, "Main menu unavailable.");
             await UniTask.Delay(2000, ignoreTimeScale: true);
-            await NetworkManagerNuclearOption.Preload(CancellationToken.None);
+            NetworkManagerNuclearOption.StartLoad();
+            await NetworkManagerNuclearOption.FinishLoad(CancellationToken.None);
             var manager = NetworkManagerNuclearOption.i;
             Time.timeScale = 1f;
             if (role.StartsWith("host", StringComparison.Ordinal))

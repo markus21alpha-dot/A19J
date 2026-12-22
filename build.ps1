@@ -1,9 +1,9 @@
 param(
     [string]$GamePath = 'C:\Program Files (x86)\Steam\steamapps\common\Nuclear Option',
-    [string]$EditorDataPath = 'C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Data'
+    [string]$CompilerPath = (Join-Path $PSScriptRoot 'compiler\tasks\net472\csc.exe'),
+    [string]$BlueprinterPath = (Join-Path $PSScriptRoot 'Blueprinter_2.2.1.dll')
 )
 $ErrorActionPreference='Stop'
-$editor=$EditorDataPath
 $managed=Join-Path $GamePath 'NuclearOption_Data\Managed'
 $build=Join-Path $PSScriptRoot 'build'
 New-Item -ItemType Directory -Path $build -Force | Out-Null
@@ -12,13 +12,13 @@ foreach($name in @('mscorlib.dll','netstandard.dll','System.dll','System.Core.dl
     $argsList += '/reference:"'+(Join-Path $managed $name)+'"'
 }
 foreach($name in @('BepInEx.dll','0Harmony.dll')) { $argsList += '/reference:"'+(Join-Path $GamePath ('BepInEx\core\'+$name))+'"' }
-$argsList += '/reference:"'+(Join-Path $GamePath 'BepInEx\plugins\com.nikkorap.blueprinter\Blueprinter_2.1.1.dll')+'"'
+$argsList += '/reference:"'+$BlueprinterPath+'"'
 $argsList += '"'+(Join-Path $PSScriptRoot 'A19JPlugin.cs')+'"'
 $argsList += '"'+(Join-Path $PSScriptRoot 'A19JNetworking.cs')+'"'
 $argsList += '"'+(Join-Path $PSScriptRoot 'A19JMultiplayerValidation.cs')+'"'
 $response=Join-Path $build 'compile.rsp'
 $argsList | Set-Content -LiteralPath $response
-& (Join-Path $editor 'NetCoreRuntime\dotnet.exe') (Join-Path $editor 'DotNetSdkRoslyn\csc.dll') ('@'+$response)
+& $CompilerPath ('@'+$response)
 if($LASTEXITCODE -ne 0) {throw 'A19J compilation failed.'}
 Get-FileHash -LiteralPath (Join-Path $build 'A19J.dll') -Algorithm SHA256
 

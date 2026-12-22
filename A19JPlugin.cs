@@ -15,11 +15,11 @@ namespace A19JConversion
 {
     [BepInPlugin(Guid, "A-19J Jet Conversion", Version)]
     [BepInProcess("NuclearOption.exe")]
-    [BepInDependency("com.nikkorap.blueprinter", "2.1.1")]
+    [BepInDependency("com.nikkorap.blueprinter", "2.2.1")]
     public sealed partial class A19JPlugin : BaseUnityPlugin
     {
         public const string Guid = "local.a19j.jetconversion";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
         public const string AircraftKey = "A19J";
         // A deterministic identity distinct from the stock aircraft. Registration
         // refuses to proceed on a collision, instead of changing another prefab.
@@ -166,6 +166,34 @@ namespace A19JConversion
             }
         }
 
+        private static readonly string[] FlightAudioFields = {
+            "turbineAirAudio", "intakeAirAudio", "intakeAirDistantAudio",
+            "exhaustAirMinAudio", "exhaustAirMaxAudio", "exhaustAirDistantAudio"
+        };
+
+        private static void ConfigureFlightAudio(Aircraft target, Aircraft donor)
+        {
+            // 0.35 moved jet airflow/exhaust mixing onto Aircraft. Borrow the
+            // Compass settings and clips, but create separate local sources.
+            foreach (string field in FlightAudioFields)
+            {
+                var source = Get<AudioSource>(donor, field);
+                if (source == null) throw new InvalidOperationException("Compass jet audio missing: " + field);
+                var child = new GameObject("A19J_" + field);
+                child.transform.SetParent(target.transform, false);
+                child.transform.localPosition = donor.transform.InverseTransformPoint(source.transform.position);
+                var local = child.AddComponent<AudioSource>();
+                CopyAudio(source, local);
+                Set(target, field, local);
+            }
+            foreach (string field in new[] { "turbineAirInteriorSound", "turbineAirExteriorSound", "turbineAirBasePitch", "turbineAirPitchRange", "flightSoundVolume" })
+                FindField(typeof(Aircraft), field).SetValue(target, FindField(typeof(Aircraft), field).GetValue(donor));
+            var oldDistant = Get<AudioSource>(target, "distantAudio");
+            if (oldDistant != null) { oldDistant.enabled = false; oldDistant.playOnAwake = false; }
+            Set(target, "nozzles", target.GetComponentsInChildren<JetNozzle>(true));
+            Set(target, "useDirectionalAudio", true);
+        }
+
         private void Build()
         {
             if (Variant != null || building) return;
@@ -218,6 +246,7 @@ namespace A19JConversion
                     var donor = donors.Single(x => x.name.EndsWith(left ? "_L" : "_R", StringComparison.Ordinal));
                     ConvertEngine(prefab, oldEngine, donor, left);
                 }
+                ConfigureFlightAudio(prefab.GetComponent<Aircraft>(), compass.unitPrefab.GetComponent<Aircraft>());
                 ValidatePrefab(definition);
 
                 Variant = definition;
@@ -263,8 +292,16 @@ namespace A19JConversion
             var jet = engineObject.AddComponent<Turbojet>();
             CopyEngineSettings(donor, jet);
             var audio = engineObject.GetComponent<AudioSource>();
-            CopyAudio(Get<AudioSource>(donor, "turbineAudio"), audio);
-            Set(jet, "turbineAudio", audio);
+            // 0.35 split the old turbineAudio into spool and intake sources.
+            // Own both sources on the cloned airframe: retaining the donor's
+            // references would change or play sounds on the stock Compass.
+            CopyAudio(Get<AudioSource>(donor, "turbineSpoolAudio"), audio);
+            Set(jet, "turbineSpoolAudio", audio);
+            var intakeObject = new GameObject(left ? "A19J_intake_audio_L" : "A19J_intake_audio_R");
+            intakeObject.transform.SetParent(engineObject.transform, false);
+            var intake = intakeObject.AddComponent<AudioSource>();
+            CopyAudio(Get<AudioSource>(donor, "turbineIntakeAudio"), intake);
+            Set(jet, "turbineIntakeAudio", intake);
 
             var donorNozzle = Get<JetNozzle[]>(donor, "nozzles").Single();
             var nozzleObject = Object.Instantiate(donorNozzle.gameObject, hub, false);
@@ -428,8 +465,7 @@ namespace A19JConversion
 
         private static void AddNozzleToLods(GameObject prefab, GameObject nozzle)
         {
-            var group = prefab.GetComponent<LODGroup>();
-            if (group == null) throw new InvalidOperationException("A-19 LOD group missing.");
+            var group = AircraftLodGroup(prefab);
             var levels = group.GetLODs();
             var meshes = nozzle.GetComponentsInChildren<MeshRenderer>(true);
             for (int i = 0; i < levels.Length; ++i)
@@ -442,6 +478,14 @@ namespace A19JConversion
             group.SetLODs(levels);
         }
 
+        private static LODGroup AircraftLodGroup(GameObject prefab)
+        {
+            var groups = prefab.GetComponentsInChildren<LODGroup>(true);
+            if (groups.Length == 1) return groups[0];
+            throw new InvalidOperationException("Expected one A-19 LOD group, found " + groups.Length
+                + ". Root components: " + string.Join(", ", prefab.GetComponents<Component>().Select(x => x == null ? "missing" : x.GetType().FullName)));
+        }
+
         private static void ValidatePrefab(AircraftDefinition definition)
         {
             var prefab = definition.unitPrefab;
@@ -451,8 +495,23 @@ namespace A19JConversion
                 throw new InvalidOperationException("A propeller engine remained in the jet variant.");
             var jets = prefab.GetComponentsInChildren<Turbojet>(true);
             if (jets.Length != 2) throw new InvalidOperationException("A-19J requires two jets.");
+            var aircraft = prefab.GetComponent<Aircraft>();
+            foreach (string field in FlightAudioFields)
+            {
+                var source = Get<AudioSource>(aircraft, field);
+                if (source == null || source.clip == null || !source.transform.IsChildOf(prefab.transform))
+                    throw new InvalidOperationException("Aircraft flight audio is missing or foreign: " + field);
+            }
+            if (!Get<bool>(aircraft, "useDirectionalAudio") || Get<JetNozzle[]>(aircraft, "nozzles").Length != 2)
+                throw new InvalidOperationException("Directional jet audio was not configured.");
             foreach (var jet in jets)
             {
+                foreach (string audioField in new[] { "turbineSpoolAudio", "turbineIntakeAudio" })
+                {
+                    var source = Get<AudioSource>(jet, audioField);
+                    if (source == null || !source.transform.IsChildOf(prefab.transform) || source.clip == null)
+                        throw new InvalidOperationException("Jet audio is missing or references another aircraft: " + audioField);
+                }
                 var parts = Get<UnitPart[]>(jet, "criticalParts");
                 if (parts.Length == 0 || parts.Any(x => x == null || !x.transform.IsChildOf(prefab.transform)))
                     throw new InvalidOperationException("Engine has a missing/foreign damage part.");
@@ -463,7 +522,7 @@ namespace A19JConversion
                     if (((Array)FindField(typeof(JetNozzle), "afterburners").GetValue(nozzle)).Length != 0)
                         throw new InvalidOperationException("Afterburners are not allowed on A-19J.");
                     var renderers = nozzle.GetComponentsInChildren<MeshRenderer>(true);
-                    var lods = prefab.GetComponent<LODGroup>().GetLODs();
+                    var lods = AircraftLodGroup(prefab).GetLODs();
                     if (renderers.Length != 8 || renderers.Any(x => x.sharedMaterial == null || x.GetComponent<MeshFilter>().sharedMesh == null))
                         throw new InvalidOperationException("An exhaust housing surface or material is missing.");
                     for (int level = 0; level < lods.Length; ++level)
@@ -476,6 +535,28 @@ namespace A19JConversion
             }
             if (Original.unitPrefab.GetComponentsInChildren<PropFan>(true).Length != 2)
                 throw new InvalidOperationException("Original A-19 propfans were changed.");
+        }
+
+        private static void ValidateLiveAudio(Aircraft aircraft)
+        {
+            // Exercise the new native cockpit/exterior switch as well as prefab
+            // wiring; headless tests cannot assess the audible mix itself.
+            var switchSounds = AccessTools.Method(typeof(Aircraft), "SetCockpitSounds");
+            foreach (bool interior in new[] { true, false })
+            {
+                switchSounds.Invoke(aircraft, new object[] { interior });
+                foreach (var jet in aircraft.engineStates.OfType<Turbojet>())
+                {
+                    var clip = Get<AudioClip>(jet, interior ? "interiorSpoolSound" : "exteriorSpoolSound");
+                    if (clip == null || Get<AudioSource>(jet, "turbineSpoolAudio").clip != clip
+                        || Get<AudioSource>(jet, "turbineIntakeAudio").enabled == interior)
+                        throw new InvalidOperationException("Native engine cockpit/exterior sound switch failed.");
+                }
+                var flightClip = Get<AudioClip>(aircraft, interior ? "turbineAirInteriorSound" : "turbineAirExteriorSound");
+                if (flightClip == null || Get<AudioSource>(aircraft, "turbineAirAudio").clip != flightClip)
+                    throw new InvalidOperationException("Native aircraft cockpit/exterior sound switch failed.");
+            }
+            Debug.Log("A19J AUDIO VALIDATION PASSED: local jet and directional flight sources; native cockpit/exterior clip switching.");
         }
 
         private static void HangarAwake(Hangar __instance) { AddToHangar(__instance); }
@@ -706,7 +787,7 @@ namespace A19JConversion
                 if (previousMissionManager == null)
                 {
                     // The encyclopedia has no mission clock component, but the native
-                    // Factory.ProduceUnit method records a production timestamp.
+                    // Factory.Produce method records a production timestamp.
                     missionObject = new GameObject("A19J_Inventory_Test_Clock");
                     missionObject.SetActive(false);
                     missionObject.AddComponent<Mirage.NetworkIdentity>();
@@ -735,7 +816,11 @@ namespace A19JConversion
                 Action<UnitDefinition> produce = definition =>
                 {
                     Set(factory, "productionUnit", definition);
-                    AccessTools.Method(typeof(Factory), "ProduceUnit").Invoke(factory, null);
+                    Set(factory, "factoryType", Factory.FactoryType.Aircraft);
+                    Set(factory, "isProducing", true);
+                    Set(factory, "productionInterval", 1f);
+                    Set(factory, "cumulatedProduction", 0f);
+                    AccessTools.Method(typeof(Factory), "Produce").Invoke(factory, null);
                 };
                 Action<int, int> expect = (original, variant) =>
                 {
@@ -963,6 +1048,7 @@ namespace A19JConversion
             try
             {
                 if (jets.Length != 2) throw new InvalidOperationException("Run-up requires exactly two live jets.");
+                ValidateLiveAudio(aircraft);
                 var bodies = Get<List<UnitPart>>(aircraft, "partLookup").Where(x => x != null && x.rb != null).Select(x => x.rb).Distinct().ToArray();
                 if (bodies.Length == 0) throw new InvalidOperationException("Run-up has no live rigidbodies to restrain.");
                 foreach (var body in bodies)
